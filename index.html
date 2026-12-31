@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리드미컬</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f5f6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#3f3f45;--bg:#f4f5f6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9eaec;color:var(--ink);font:15px/1.5 'Gothic A1',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-tap-highlight-color:transparent}
+#dev{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#phone{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);isolation:isolate}
+#hint{display:none;margin:0;font-size:13px;color:#7c7c84;text-align:center;max-width:520px;padding:0 14px}
+@media (min-width:560px) and (min-height:520px){
+ #phone{height:min(844px,calc(100dvh - 64px));width:auto;aspect-ratio:390/844;border:10px solid #1d1d20;border-radius:44px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+ #hint{display:block}
+}
+#track{position:absolute;inset:0;width:300%;display:flex;will-change:transform}
+.pane{position:relative;flex:0 0 33.3334%;height:100%;overflow:hidden;background:var(--bg)}
+.pane iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.layer{opacity:0;visibility:hidden;pointer-events:none}
+.layer.on{opacity:1;visibility:visible;pointer-events:auto}
+/* 탭 표시: 세 칸, 뾰족한 단색 조각 */
+#dots{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;z-index:40;padding:10px 12px;transition:opacity .2s}
+#dots.off{opacity:0;pointer-events:none}
+#dots button{appearance:none;border:0;padding:0;margin:0;background:none;cursor:pointer;width:30px;height:24px;display:grid;place-items:center}
+#dots i{display:block;width:10px;height:10px;transition:width .42s cubic-bezier(.2,1.5,.4,1),transform .42s cubic-bezier(.2,1.5,.4,1)}
+#dots button[aria-current="true"] i{width:24px}
+#dots button:focus-visible{outline:3px solid #f2b380;outline-offset:1px}
+/* 뒤로 가기 (단어 탭 시안의 뒤로 가기 버튼 모양 그대로) */
+.back{position:absolute;left:16px;top:calc(46px + env(safe-area-inset-top));width:44px;height:44px;padding:0;margin:0;border:0;background:none;cursor:pointer;z-index:30;display:none}
+.back.on{display:block}
+.back svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.back:focus-visible{outline:3px solid #f2b380;outline-offset:2px}
+/* 모드 고르기 */
+#sheet{position:absolute;inset:0;z-index:35;display:none}
+#sheet.on{display:block}
+#sheet .dim{position:absolute;inset:0;background:rgba(63,63,69,.28);opacity:0;transition:opacity .25s}
+#sheet.show .dim{opacity:1}
+#sheet .box{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;transform:translateY(130%)}
+#sheet .unit{justify-self:start;font-weight:800;font-size:15px;padding:7px 16px 7px 12px;color:var(--ink)}
+#sheet button.m{appearance:none;border:0;margin:0;cursor:pointer;color:var(--ink);text-align:left;font:inherit;padding:0 20px;display:flex;flex-direction:column;justify-content:center}
+#sheet button.m b{font-size:22px;font-weight:900;line-height:1.15}
+#sheet button.m small{font-size:12px;font-weight:800;opacity:.62;margin-bottom:2px}
+#sheet button.m.main{height:96px}
+#sheet button.m.sub{height:62px}
+#sheet button.m.sub b{font-size:17px}
+#sheet button.m:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* 게임 여닫이: 꺼져 있던 게임기 화면이 그 자리에서 서서히 켜지고, 나갈 때 서서히 꺼짐 */
+#wipe{position:absolute;inset:0;z-index:8;display:none;place-items:center}
+#wipe.on{display:grid}#wipe p{position:absolute;left:0;right:0;top:calc(50% + 40px);margin:0;text-align:center;font-size:17px;font-weight:800;color:#FFF3E2}#wipe svg{width:min(56%,220px);overflow:visible}#wipe g{transform-box:fill-box;transform-origin:50% 100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-size:13px;color:#8f9298;pointer-events:none}
+/* 학생 코드 화면 */
+#gate{position:absolute;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px 28px calc(24px + env(safe-area-inset-bottom));transition:opacity .45s}
+#gate.out{opacity:0;pointer-events:none}
+#gate svg{width:172px;margin-bottom:34px;overflow:visible}
+#gate form{width:100%;max-width:320px;display:none;flex-direction:column;align-items:stretch}
+#gate.ask form{display:flex}
+#gate label{font-size:19px;font-weight:800;text-align:center;margin-bottom:16px}
+#gate input{appearance:none;width:100%;height:58px;border:2.6px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);font:800 21px/1 ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:.04em;text-transform:uppercase;padding:0 6px}
+#gate input:focus-visible,#gate button:focus-visible{outline:3px solid #f2b380;outline-offset:2px}
+#gate input::placeholder{color:#c3c5ca}
+#gate button{appearance:none;border:0;height:58px;margin-top:12px;background:#b6d48b;color:var(--ink);font:inherit;font-size:18px;font-weight:800;cursor:pointer;clip-path:polygon(0 3%,99.4% 0,100% 98%,.8% 100%)}
+#gate button:disabled{opacity:.5}
+#gateMsg{min-height:44px;margin:12px 0 0;font-size:14px;text-align:center;color:#b0325f;font-weight:700;word-break:keep-all}
+@media (prefers-reduced-motion: reduce){#gate{transition:none}#track{transition:none!important}#dots i{transition:none}}
+</style>
+</head>
+<body>
+<div id="dev">
+ <div id="phone">
+  <div id="track">
+   <section class="pane" id="pWord" aria-label="단어 탭"><iframe id="fWord" title="단어 탭" sandbox="allow-scripts" src="s/word.html"></iframe></section>
+   <section class="pane" id="pRhy" aria-label="리드미컬 탭">
+    <div id="load">불러오는 중</div>
+    <iframe id="fLogo" class="layer on" title="리드미컬 홈 로고 화면" sandbox="allow-scripts" src="s/logo.html"></iframe>
+    <iframe id="fUnits" class="layer" title="진도 선택 화면" sandbox="allow-scripts" src="s/units.html"></iframe>
+    <button type="button" class="back" id="bUnits" aria-label="뒤로 가기"></button>
+    <div id="sheet" role="dialog" aria-label="학습 방식 고르기">
+     <div class="dim" id="sheetDim"></div>
+     <div class="box" id="sheetBox">
+      <div class="unit" id="sheetUnit"></div>
+      <button type="button" class="m main" id="mTrain"><small>ON BEAT</small><b>훈련 모드</b></button>
+      <button type="button" class="m sub" id="mApply"><small>ON PAPER</small><b>적용 모드</b></button>
+     </div>
+    </div>
+   </section>
+   <section class="pane" id="pMem" aria-label="암기 탭"><iframe id="fMem" title="암기 탭" sandbox="allow-scripts" src="s/mem.html"></iframe>
+    <div id="wipe" aria-hidden="true"><svg viewBox="0 0 220 52"><g><polygon points="2,4 43,1 40,49 6,51"/></g><g><ellipse cx="82" cy="26.5" rx="23" ry="24" transform="rotate(-6 82 26.5)"/></g><g><path fill-rule="evenodd" d="M118 4L162 1L158 50L121 51ZM128 14L129.500 41L149 40.500L151.500 12Z"/></g><g><polygon points="177,2 219,24 180,51"/></g></svg><p id="wipeT"></p></div></section>
+  </div>
+  <nav id="dots" aria-label="탭">
+   <button type="button" data-i="0" aria-label="단어 탭"><i></i></button>
+   <button type="button" data-i="1" aria-label="리드미컬 탭"><i></i></button>
+   <button type="button" data-i="2" aria-label="암기 탭"><i></i></button>
+  </nav>
+  <div id="gate"><svg viewBox="0 0 220 52" aria-hidden="true"><polygon points="2,4 43,1 40,49 6,51" fill="#b6d48b"/><ellipse cx="82" cy="26.5" rx="23" ry="24" transform="rotate(-6 82 26.5)" fill="#f2b380"/><path fill-rule="evenodd" d="M118 4L162 1L158 50L121 51ZM128 14L129.500 41L149 40.500L151.500 12Z" fill="#84b6e6"/><polygon points="177,2 219,24 180,51" fill="#d581a6"/></svg>
+   <form id="gateForm" autocomplete="off"><label for="gateIn">학생 코드를 넣어 주세요</label><input id="gateIn" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14" placeholder="XXXX-XXXX-XXXX"><button type="submit" id="gateGo">시작하기</button><p id="gateMsg" role="alert"></p></form>
+  </div>
+ </div>
+ <p id="hint">옆으로 밀면 단어 · 리드미컬 · 암기 탭을 오가요 (키보드 ← → 도 돼요). 로고를 누르면 진도 선택으로, 암기 탭에서 팩을 꽂으면 게임으로 들어가요.</p>
+</div>
+<script>
+/* 리드미컬 인터넷 저장소 (Firebase Firestore). 학생 한 명 = students/{코드} 문서 하나
+   name·unit·newMax·total 은 선생님만 바꿈 / rec(공부 기록)·at(저장한 때)은 학생 앱이 씀 */
+window.RMFB=Object.assign({key:'AIzaSyB30omnRQ5QjzJGKnwmfJ-_QtLL4iyKwsE',project:'readmical-4cf3d',base:'https://firestore.googleapis.com/v1',
+ auth:{apiKey:'AIzaSyB30omnRQ5QjzJGKnwmfJ-_QtLL4iyKwsE',authDomain:'readmical-4cf3d.firebaseapp.com',projectId:'readmical-4cf3d',storageBucket:'readmical-4cf3d.firebasestorage.app',messagingSenderId:'605724833844',appId:'1:605724833844:web:a77b6a1310cdcbb31af261'}},window.RMFB||{});
+(()=>{const C=window.RMFB,root='projects/'+C.project+'/databases/(default)/documents',enc=v=>typeof v==='number'?{integerValue:String(v)}:{stringValue:String(v)},
+ dec=v=>v.stringValue!==undefined?v.stringValue:v.integerValue!==undefined?+v.integerValue:v.timestampValue!==undefined?v.timestampValue:null;
+ const fields=o=>{const r={};for(const k in o)r[k]=enc(o[k]);return r},doc=d=>{const r={code:d.name.split('/').pop(),ver:d.updateTime};for(const k in d.fields||{})r[k]=dec(d.fields[k]);return r};
+ async function call(path,o={}){let r;const h={};if(o.body)h['Content-Type']='application/json';if(o.token)h.Authorization='Bearer '+o.token;
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+  try{r=await fetch(C.base+'/'+root+path+(path.includes('?')?'&':'?')+'key='+C.key,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined,keepalive:!!o.keep,signal:ac.signal,cache:'no-store'})}
+  catch(e){throw{kind:'net'}}finally{clearTimeout(to)}
+  const j=await r.json().catch(()=>({}));if(r.ok)return j;
+  const s=(j.error&&j.error.status)||'';throw{kind:r.status===404?'none':r.status===403||r.status===401?'deny':s==='FAILED_PRECONDITION'||s==='ABORTED'||r.status===409?'old':r.status===429?'full':'err',status:r.status,s}}
+ C.get=code=>call('/students/'+encodeURIComponent(code)).then(doc);
+ // 학생 앱이 기록을 올림: 내가 마지막으로 본 뒤에 누가 바꿨으면(ver가 다르면) 거절됨 → 다시 받아 합친 뒤 올림
+ C.saveRec=(code,rec,ver,keep)=>call(':commit',{method:'POST',keep,body:{writes:[{update:{name:root+'/students/'+code,fields:{rec:enc(rec)}},updateMask:{fieldPaths:['rec']},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:ver?{updateTime:ver}:{exists:true}}]}}).then(j=>j.writeResults[0].updateTime||j.commitTime);
+ // 선생님 화면
+ C.list=async token=>{const out=[];let p='';do{const j=await call('/students?pageSize=100'+(p?'&pageToken='+encodeURIComponent(p):''),{token});(j.documents||[]).forEach(d=>out.push(doc(d)));p=j.nextPageToken||''}while(p);return out};
+ C.add=(token,code,o)=>call('/students?documentId='+code,{method:'POST',token,body:{fields:fields(o)}}).then(doc);
+ C.edit=(token,code,o)=>call('/students/'+code+'?'+Object.keys(o).map(k=>'updateMask.fieldPaths='+k).join('&')+'&currentDocument.exists=true',{method:'PATCH',token,body:{fields:fields(o)}}).then(doc);
+ C.del=(token,code)=>call('/students/'+code,{method:'DELETE',token});
+ // 코드: 헷갈리는 글자(0 O 1 I L U V) 뺀 29글자로 12자리
+ const AB='23456789ABCDEFGHJKMNPQRSTWXYZ';
+ C.newCode=()=>{let s='';while(s.length<12){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<232)s+=AB[b%29]}return s.replace(/(.{4})(?=.)/g,'$1-')};
+ C.tidy=t=>{const s=String(t||'').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,12);return s.replace(/(.{4})(?=.)/g,'$1-')};
+ // 두 기기 기록 합치기: 단어마다 더 나중에 본 쪽, 날짜마다 더 많이 한 쪽
+ C.merge=(a,b)=>{if(!a)return b;if(!b)return a;if((b.up||0)>(a.up||0)){const t=a;a=b;b=t}const r=JSON.parse(JSON.stringify(a)),sum=h=>h.n+h.r+h.t;
+  for(const k in b.w){const x=r.w[k],y=b.w[k];if(!x||y[3]>x[3]||(y[3]===x[3]&&y[4]>x[4]))r.w[k]=y}
+  for(const k in b.hist){const x=r.hist[k],y=b.hist[k];if(!x||sum(y)>sum(x))r.hist[k]=y}
+  const x=r.day,y=b.day;if(y&&(!x||y.d>x.d))r.day=y;
+  else if(y&&y.d===x.d&&x.ids.join()===y.ids.join()){      // 같은 날 두 기기에서 했으면 끝낸 카드를 더함
+   const done=(z,id)=>z.log[id]&&!z.q.some(c=>c.id===id);x.q=x.q.filter(c=>!done(y,c.id));x.log=Object.assign({},y.log,x.log);x.pre=Object.assign({},y.pre,x.pre);x.pass=x.pass||y.pass?1:0;x.lockTo=x.pass?0:Math.max(x.lockTo,y.lockTo);x.fail=x.pass?0:Math.max(x.fail,y.fail);if(x.pass)x.test=null}
+  return r}})();
+/* 학생 앱 쪽: 폰에 먼저 저장하고, 인터넷이 되면 올림 */
+window.RMSYNC=(()=>{const C=window.RMFB,ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}},js=t=>{try{return JSON.parse(t)}catch(e){return null}};
+ const WAIT=C.wait||15000;let code='',st=null,base=null,ver='',dirty=false,busy=false,to=0,teach=null;
+ const keep=()=>{ls.set('rm:rec:'+code,JSON.stringify(st));ls.set('rm:dirty:'+code,dirty?'1':'')};
+ const strip=s=>{const r=Object.assign({},s);delete r.name;delete r.unit;delete r.newMax;delete r.total;return JSON.stringify(r)};
+ function take(d){ver=d.ver;teach={name:d.name||'',unit:d.unit||0,newMax:d.newMax||8,total:d.total||20};ls.set('rm:t:'+code,JSON.stringify(teach));base=js(d.rec||'')||null}
+ async function push(last){if(!code||!dirty||busy)return;busy=true;clearTimeout(to);to=0;
+  try{if(!ver){take(await C.get(code));S.onteach&&S.onteach(teach)}      // 인터넷 없이 시작했으면 먼저 받아서 합침
+   for(let n=0;n<3;n++){const out=C.merge(st,base),mark=st.up;
+    try{ver=await C.saveRec(code,strip(out),ver,last);base=out;if(st.up===mark){dirty=false;keep()}break}
+    catch(e){if(e.kind!=='old')throw e;take(await C.get(code));S.onteach&&S.onteach(teach)}}}
+  catch(e){S.last=e;if(e.kind==='none')S.ongone&&S.ongone()}
+  busy=false;if(dirty)later()}
+ const later=()=>{if(!to)to=setTimeout(()=>{to=0;push()},WAIT)};
+ const S={last:null,code:()=>code,saved:()=>C.tidy(ls.get('rm:code')),
+  // 코드로 열기 → {state} 또는 오류 {kind}. 인터넷이 안 돼도 이 폰에 기록이 있으면 그걸로 염
+  async open(c){c=C.tidy(c);const l=js(ls.get('rm:rec:'+c)),t=js(ls.get('rm:t:'+c));code=c;base=null;ver='';dirty=!!ls.get('rm:dirty:'+c);st=l;
+   try{take(await C.get(c))}catch(e){if(e.kind==='none'){code='';throw e}if(!t){code='';throw e}teach=t}
+   st=Object.assign(C.merge(l,base)||{},teach);ls.set('rm:code',c);keep();return st},
+  save(s){st=s;dirty=true;keep();later()},
+  flush(){push(true)},
+  async refresh(){if(!code||busy)return;try{const d=await C.get(code);if(d.ver===ver)return;take(d);S.onteach&&S.onteach(teach)}catch(e){if(e.kind==='none'&&S.ongone)S.ongone()}},
+  forget(){ls.del('rm:code');code=''},onteach:null,ongone:null};
+ return S})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const phone=$('phone'),track=$('track'),dots=$('dots');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const RUBBER='cubic-bezier(.2,1.28,.42,1)';          // 고무처럼 살짝 넘쳤다 제자리
+const F={word:$('fWord'),logo:$('fLogo'),units:$('fUnits'),mem:$('fMem'),study:null,game:null,factory:null,ticket:null};
+const home={word:false,logo:false,units:true,mem:false,study:false,game:false,factory:false,ticket:false};
+let memScr='mem',gameReady=false,pendingGame=null,gf=null,packReady={};   // gf = 지금 열린 게임 화면
+let tab=1,rhy='logo',sheetOn=false,studyReady=false,pendingStart=null;
+
+/* 조각 모양: 꼭짓점 4개, 변은 곧게, 모서리만 살짝 어긋나게 */
+function rng(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function quadClip(seed,amt){const r=rng(seed),j=()=>(r()*amt).toFixed(2);return`polygon(${j()}% ${j()}%,${(100-r()*amt).toFixed(2)}% ${j()}%,${(100-r()*amt).toFixed(2)}% ${(100-r()*amt).toFixed(2)}%,${j()}% ${(100-r()*amt).toFixed(2)}%)`}
+
+/* 탭 표시 색: 단어 = 목적어·보어, 리드미컬 = 진회색, 암기 = 주어·동사 */
+const DOTC=['linear-gradient(90deg,#84b6e6 50%,#d581a6 50%)','#3f3f45','linear-gradient(90deg,#b6d48b 50%,#f2b380 50%)'];
+dots.querySelectorAll('i').forEach((i,k)=>{i.style.background=DOTC[k];i.style.clipPath=quadClip(11+k*7,9)});
+
+/* 뒤로 가기 버튼 그림 */
+$('bUnits').innerHTML='<svg viewBox="0 0 44 44" aria-hidden="true"><polygon points="2.2,3 41.6,1.8 42.4,41 1.6,42.2" fill="#fff" stroke="#3f3f45" stroke-width="2.6"/><polygon points="26,11 14.5,22 26.4,33 28.6,30.6 19.8,22 28.2,13.4" fill="#3f3f45"/></svg>';
+
+const W=()=>phone.clientWidth;
+function place(px,anim){track.style.transition=anim&&!reduce.matches?`transform .56s ${RUBBER}`:'none';track.style.transform=`translate3d(${px}px,0,0)`}
+function curHome(){if(tab===0)return home.word;if(tab===2)return memScr==='mem'&&home.mem;if(sheetOn)return false;return rhy==='logo'?home.logo:rhy==='units'?home.units:false}
+function syncDots(){restSoon();dots.classList.toggle('off',!curHome());dots.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-current',k===tab?'true':'false'))}
+/* 보고 있는 화면만 움직임: 보이게 되는 쪽은 바로 깨우고, 안 보이는 쪽은 넘어간 뒤에 쉼 */
+let restT=0;
+function rests(){return[[F.word,tab!==0],[F.logo,tab!==1||rhy==='study'],[F.mem,tab!==2||memScr!=='mem']]}
+function restSoon(){rests().forEach(([f,v])=>{if(!v)send(f,{t:'rest',v:false})});clearTimeout(restT);restT=setTimeout(()=>rests().forEach(([f,v])=>{if(v)send(f,{t:'rest',v:true})}),700)}
+function setTab(i){tab=Math.max(0,Math.min(2,i));place(-tab*W(),true);syncDots();
+ const f=[F.word,null,memScr==='game'?gf:F.mem][tab]||(rhy==='study'?F.study:rhy==='units'?F.units:F.logo);try{f&&f.focus()}catch(e){}}
+addEventListener('resize',()=>place(-tab*W(),false));
+dots.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTab(+b.dataset.i)));
+addEventListener('keydown',e=>{if(!curHome())return;if(e.key==='ArrowLeft')setTab(tab-1);if(e.key==='ArrowRight')setTab(tab+1)});
+
+/* 탭 끌기: 끝에서는 고무처럼 버팀 */
+function drag(dx){let x=dx;if((tab===0&&dx>0)||(tab===2&&dx<0))x=dx*.3;place(-tab*W()+x,false)}
+function drop(dx,v){let n=tab;if(Math.abs(dx)>W()*.22||Math.abs(v)>.45)n=tab-Math.sign(dx);setTab(n)}
+
+/* 부모 쪽 화면(탭 표시 줄)에서 끄는 것도 받음 */
+{let d=null;dots.addEventListener('pointerdown',e=>{d={x:e.clientX,id:e.pointerId,moved:false};dots.setPointerCapture(e.pointerId)});
+ dots.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>8)d.moved=true;if(d.moved)drag(dx)});
+ dots.addEventListener('pointerup',e=>{if(!d)return;const dx=e.clientX-d.x;if(d.moved){drop(dx,0);e.preventDefault()}d=null});}
+
+/* 화면 사이 움직임 */
+function anim(el,frames,dur,ease){if(reduce.matches)dur=1;return el.animate(frames,{duration:dur,easing:ease||RUBBER,fill:'forwards'}).finished.catch(()=>{})}
+function show(el){el.classList.add('on')}
+function hide(el){el.classList.remove('on')}
+
+const waitMsg=(k,t,ms)=>new Promise(r=>{const to=setTimeout(()=>{removeEventListener('message',h);r(null)},ms);
+ function h(e){const m=e.data;if(m&&m.rm&&m.t===t&&who(e.source)===k){clearTimeout(to);removeEventListener('message',h);r(m)}}addEventListener('message',h)});
+async function toUnits(geo){
+ if(rhy!=='logo')return;rhy='swap';syncDots();
+ // 도형이 이미 진도 화면 자리에 내려앉았으면(geo) 흐려짐 없이 그대로 이어감. 자리를 못 받았을 때만 예전처럼 옮긴 뒤 바꿔 끼움
+ if(!geo){send(F.units,{t:'rect'});const r=await waitMsg('units','rect',500);
+  if(r&&r.s){send(F.logo,{t:'moveTo',s:r.s,v:r.v});await waitMsg('logo','moved',1200)}}
+ rhy='units';syncDots();
+ F.units.style.zIndex=3;show(F.units);send(F.units,{t:'enter'});
+ if(!geo)await anim(F.units,[{opacity:0},{opacity:1}],220,'ease-out');
+ F.units.getAnimations().forEach(a=>a.cancel());
+ $('bUnits').classList.add('on');
+ try{F.units.focus()}catch(e){}
+}
+async function toLogo(){
+ if(rhy!=='units')return;rhy='logo';home.logo=false;syncDots();
+ $('bUnits').classList.remove('on');
+ send(F.logo,{t:'reset'});
+ await anim(F.units,[{transform:'translateX(0)',opacity:1},{transform:'translateX(28%)',opacity:0}],380,'cubic-bezier(.5,0,.8,.4)');
+ hide(F.units);F.units.getAnimations().forEach(a=>a.cancel());
+ send(F.units,{t:'reset'});
+ try{F.logo.focus()}catch(e){}
+}
+$('bUnits').addEventListener('click',toLogo);
+
+/* 단원 → 학습 방식 고르기 */
+const UNIT_IDX={1:0,2:1,3:2,4:3,5:4,6:5,7:8,8:6,9:7,10:9,11:10,12:11,13:12,14:13,15:14,16:15,17:16,18:17,19:18,20:19,21:20,22:21,23:22,24:23,25:24,26:25};
+let pick=null;
+function openSheet(n,name){
+ if(!(n in UNIT_IDX))return;
+ pick={n,u:UNIT_IDX[n]};
+ const basic=n<=25,cv=basic?'#b6d48b':'#f2b380',cp=basic?'#e2eed2':'#fbe1cb';
+ $('sheetUnit').textContent=`${n}단원 ${name}`;
+ $('sheetUnit').style.background=cp;$('sheetUnit').style.clipPath=quadClip(n*13+5,5);
+ $('mTrain').style.background=cv;$('mTrain').style.clipPath=quadClip(n*7+3,2.2);
+ $('mApply').style.background=cp;$('mApply').style.clipPath=quadClip(n*5+9,2.6);
+ sheetOn=true;syncDots();$('sheet').classList.add('on');
+ requestAnimationFrame(()=>{$('sheet').classList.add('show');
+  anim($('sheetBox'),[{transform:'translateY(130%)'},{transform:'translateY(0)'}],520);
+  [...$('sheetBox').children].forEach((c,i)=>anim(c,[{transform:'scale(1,.86)'},{transform:'scale(1)'}],420+i*60));});
+ setTimeout(()=>{try{$('mTrain').focus()}catch(e){}},60);
+}
+async function closeSheet(){
+ if(!sheetOn)return;$('sheet').classList.remove('show');
+ await anim($('sheetBox'),[{transform:'translateY(0)'},{transform:'translateY(130%)'}],260,'cubic-bezier(.5,0,.9,.5)');
+ $('sheet').classList.remove('on');sheetOn=false;syncDots();
+}
+$('sheetDim').addEventListener('click',closeSheet);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOn)closeSheet()});
+$('mTrain').addEventListener('click',()=>choose('train'));
+$('mApply').addEventListener('click',()=>choose('apply'));
+
+function ensureStudy(){
+ if(F.study)return;
+ const f=document.createElement('iframe');f.id='fStudy';f.className='layer';f.title='학습 화면';f.setAttribute('sandbox','allow-scripts');
+ f.src='s/study.html';f.style.zIndex=4;$('pRhy').appendChild(f);F.study=f;
+ f.addEventListener('load',()=>send(f,{t:'hello'}));
+}
+async function choose(kind){
+ if(!pick)return;
+ const m=kind==='apply'?'page':(pick.n<=15?'bar':'cursor');   // 훈련: 기본(1)은 판정바, 기본(2)부터 커서 / 적용: 지면
+ const p={u:pick.u,m};
+ await closeSheet();
+ ensureStudy();
+ if(studyReady)startStudy(p);else pendingStart=p;
+}
+async function startStudy(p){
+ pendingStart=null;rhy='study';syncDots();$('bUnits').classList.remove('on');
+ send(F.study,{t:'start',u:p.u,m:p.m});
+ show(F.study);
+ await anim(F.study,[{transform:'translateX(100%)'},{transform:'translateX(0)'}],620);
+ F.study.getAnimations().forEach(a=>a.cancel());
+ try{F.study.focus()}catch(e){}
+}
+async function backFromStudy(){
+ if(rhy!=='study')return;rhy='units';syncDots();
+ send(F.study,{t:'stop'});
+ await anim(F.study,[{transform:'translateX(0)'},{transform:'translateX(100%)'}],360,'cubic-bezier(.5,0,.8,.4)');
+ hide(F.study);F.study.getAnimations().forEach(a=>a.cancel());
+ $('bUnits').classList.add('on');
+}
+
+/* 암기 탭: 팩이 꽂혀 화면이 커지면 이미 만든 게임(앱 안의 암기 게임)을 그 화면에 띄움 */
+const GAMES={};      // 팩 순서 → 앱 DATA.memory 순서 (예전 글자 게임. 지금은 안 씀)
+const PACKG={0:'ticket',1:'factory'},PACKT={ticket:'헷갈리는 자타동사',factory:'4형식 동사 분류'};   // 팩 순서 → 게임 파일 s/이름.html (1번 팩 매표소, 2번 팩 공장)
+function ensurePack(k){
+ if(F[k])return;
+ const f=document.createElement('iframe');f.id='f_'+k;f.className='layer';f.title=PACKT[k];f.setAttribute('sandbox','allow-scripts');
+ f.src='s/'+k+'.html';f.style.zIndex=4;$('pMem').appendChild(f);F[k]=f;
+ f.addEventListener('load',()=>send(f,{t:'hello'}));
+}
+/* 꺼진 게임기 화면 → 서서히 켜짐(단색 로딩) → 버튼 모양이 하나씩 켜짐 → 게임이 서서히 나타남. 모든 팩이 이 길로 열림: 새 게임은 PACKG·PACKT에 이름, WCOL에 색만 더하면 됨 */
+const WCOL={ticket:'#F0925A',factory:'#85C141'},ON='cubic-bezier(.45,.05,.4,1)';
+const nap=ms=>new Promise(r=>setTimeout(r,reduce.matches?0:ms));
+let wiping=false;
+async function openPack(k){
+ if(wiping)return;wiping=true;memScr='game';gf=null;syncDots();if(k)ensurePack(k);
+ const w=$('wipe'),bits=[...w.querySelectorAll('g')];w.getAnimations({subtree:true}).forEach(a=>a.cancel());
+ w.style.background=WCOL[k]||'#C9713A';$('wipeT').textContent='';w.style.fill='#FFF3E2';w.classList.add('on');bits.forEach(b=>{b.style.transform='';b.style.opacity=0});
+ await anim(w,[{opacity:0},{opacity:1}],950,ON);
+ const pop=Promise.all(bits.map((b,i)=>b.animate([{opacity:0},{opacity:1}],{duration:reduce.matches?1:380,delay:reduce.matches?0:i*170,easing:'ease-in-out',fill:'both'}).finished.catch(()=>{})));
+ if(!k){await pop;$('wipeT').textContent='준비 중이에요';await nap(1100);$('wipeT').textContent='';wiping=false;return closePack()}      // 아직 게임이 없는 팩
+ for(let i=0;!packReady[k]&&i<200;i++)await new Promise(r=>setTimeout(r,50));      // 게임 파일이 아직이면 판이 로딩 화면 노릇을 함
+ const f=F[k];gf=f;show(f);send(f,{t:'start',hold:1});
+ await pop;await nap(320);
+ await anim(w,[{opacity:1},{opacity:0}],700,ON);
+ send(f,{t:'go'});      // 다 켜진 다음에 움직이기 시작
+ w.classList.remove('on');w.getAnimations({subtree:true}).forEach(a=>a.cancel());wiping=false;try{f.focus()}catch(e){}
+}
+/* 나갈 때: 게임 화면이 서서히 꺼져 꺼진 게임기 화면이 되고, 그대로 게임기로 줄어듦 */
+async function closePack(){
+ if(wiping||memScr!=='game')return;wiping=true;const w=$('wipe'),f=gf,was=w.style.background;
+ w.getAnimations({subtree:true}).forEach(a=>a.cancel());w.querySelectorAll('g').forEach(b=>b.style.opacity=0);w.style.background='#5f5f5f';w.classList.add('on');
+ await anim(w,f?[{opacity:0},{opacity:1}]:[{backgroundColor:was},{backgroundColor:'#5f5f5f'}],520,ON);      // 게임이 없던 팩은 로딩 색에서 바로 꺼짐
+ if(f){hide(f);send(f,{t:'stop'})}memScr='mem';gf=null;syncDots();
+ await anim(w,[{opacity:1},{opacity:0}],220,'ease-out');
+ w.classList.remove('on');w.getAnimations().forEach(a=>a.cancel());wiping=false;send(F.mem,{t:'exit'});try{F.mem.focus()}catch(e){}
+}
+function ensureGame(){
+ if(F.game)return;
+ const f=document.createElement('iframe');f.id='fGame';f.className='layer';f.title='암기 게임';f.setAttribute('sandbox','allow-scripts');
+ f.src='s/study.html';f.style.zIndex=4;$('pMem').appendChild(f);F.game=f;
+ f.addEventListener('load',()=>send(f,{t:'hello'}));
+}
+function openGame(i){pendingGame=null;send(F.game,{t:'game',i});openLayer(F.game)}
+async function openLayer(f){
+ gf=f;memScr='game';syncDots();
+ show(f);
+ await anim(f,[{opacity:0,transform:'scale(1.06)'},{opacity:1,transform:'scale(1)'}],420);
+ f.getAnimations().forEach(a=>a.cancel());
+ try{f.focus()}catch(e){}
+}
+async function closeGame(){
+ if(memScr!=='game')return;
+ const f=gf;await anim(f,[{opacity:1},{opacity:0}],240,'ease-in');
+ hide(f);f.getAnimations().forEach(a=>a.cancel());
+ memScr='mem';syncDots();
+ send(F.mem,{t:'exit'});
+ try{F.mem.focus()}catch(e){}
+}
+
+/* 각 화면과 주고받기 */
+function send(f,m){try{f&&f.contentWindow&&f.contentWindow.postMessage(Object.assign({rmc:1},m),'*')}catch(e){}}
+function who(src){for(const k in F)if(F[k]&&F[k].contentWindow===src)return k;return null}
+function active(k){if(k==='word')return tab===0;if(k==='mem')return tab===2&&memScr==='mem';if(k==='game'||k in PACKT)return tab===2&&memScr==='game'&&F[k]===gf;return tab===1&&k===rhy&&!sheetOn}
+addEventListener('message',e=>{
+ const m=e.data;if(!m||!m.rm)return;const k=who(e.source);if(!k)return;
+ if(m.t==='geo'&&k==='units'){send(F.logo,{t:'geo',x:m.x,y:m.y,k:m.k});return}
+ if(m.t==='home'){home[k]=!!m.v;syncDots();return}
+ if(m.t==='rec'&&k==='word'){if(wordOn)RMSYNC.save(m.st);return}
+ if(m.t==='ready'){restSoon();if(k==='logo'){const l=$('load');if(l)l.remove()}if(k==='study'){studyReady=true;if(pendingStart)startStudy(pendingStart)}if(k==='game'){gameReady=true;if(pendingGame!==null)openGame(pendingGame)}if(k in PACKT)packReady[k]=true;return}
+ if(!active(k))return;
+ if(m.t==='drag'&&curHome())drag(m.dx);
+ else if(m.t==='drop'&&curHome())drop(m.dx,m.v||0);
+ else if(m.t==='key'&&curHome())setTab(tab+(m.k==='ArrowLeft'?-1:1));
+ else if(m.t==='landed'&&k==='logo')toUnits(m.geo);
+ else if(m.t==='flow'&&k==='logo'){F.units.style.zIndex=0;F.logo.style.zIndex=2;show(F.units);send(F.units,{t:'reset',hold:1})}      // 진도 화면을 로고 밑에 미리 그려 둠
+ else if(m.t==='unit'&&k==='units')openSheet(m.n,m.name);
+ else if(m.t==='back'&&k==='study')backFromStudy();
+ else if(m.t==='play'&&k==='mem'&&m.sel in GAMES){ensureGame();if(gameReady)openGame(GAMES[m.sel]);else pendingGame=GAMES[m.sel]}
+ else if(m.t==='play'&&k==='mem'&&m.sel in PACKG){const n=PACKG[m.sel];openPack(n)}
+ else if(m.t==='play'&&k==='mem')openPack(null);
+ else if(m.t==='back'&&k==='game')closeGame();
+ else if(m.t==='back'&&k in PACKT)closePack();
+});
+['word','logo','units','mem'].forEach(k=>F[k].addEventListener('load',()=>send(F[k],{t:'hello'})));
+place(-tab*W(),false);syncDots();
+/* 학생 기록: 코드로 열어서 단어 탭에 넘겨주고, 바뀔 때마다 받아서 저장 */
+let wordOn=false,wordUp=false,recSt=null;
+F.word.addEventListener('load',()=>{wordUp=true;giveRec()});
+function giveRec(){if(wordUp&&recSt&&!wordOn){wordOn=true;send(F.word,{t:'rec',st:recSt})}}
+const gate=$('gate'),gIn=$('gateIn'),gMsg=$('gateMsg'),gGo=$('gateGo');
+const ask=t=>{gate.classList.remove('out');gate.style.display='';gate.classList.add('ask');gMsg.textContent=t||''};
+async function openCode(c,typed){c=RMFB.tidy(c);if(c.length<14){ask(typed?'코드는 열두 자리예요. 빠진 글자가 없는지 봐 주세요.':'');return}
+ gGo.disabled=true;gMsg.textContent='';
+ try{recSt=await RMSYNC.open(c);giveRec();try{history.replaceState(null,'','#'+c)}catch(e){}gIn.blur();gate.classList.add('out');setTimeout(()=>{if(gate.classList.contains('out'))gate.style.display='none'},500)}
+ catch(e){gIn.value=c;ask(e.kind==='none'?'없는 코드예요. 선생님께 받은 코드가 맞는지 봐 주세요.':e.kind==='net'?'인터넷이 안 돼요. 연결한 다음 다시 눌러 주세요.':'지금은 열 수 없어요. 잠시 뒤에 다시 눌러 주세요. ('+(e.status||'')+')')}
+ gGo.disabled=false}
+gIn.addEventListener('input',()=>{const end=gIn.selectionStart===gIn.value.length;const v=RMFB.tidy(gIn.value);if(v!==gIn.value){gIn.value=v;if(end)gIn.setSelectionRange(v.length,v.length)}});
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();openCode(gIn.value,true)});
+RMSYNC.onteach=v=>{if(wordOn)send(F.word,{t:'teach',v})};
+RMSYNC.ongone=()=>{RMSYNC.forget();ask('이 코드는 이제 쓸 수 없어요. 선생님께 새 코드를 받아 주세요.')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)RMSYNC.flush();else RMSYNC.refresh()});
+addEventListener('pagehide',()=>RMSYNC.flush());addEventListener('online',()=>RMSYNC.flush());
+addEventListener('hashchange',()=>{const c=RMFB.tidy(location.hash);if(c.length===14&&c!==RMSYNC.code())location.reload()});
+openCode(RMFB.tidy(location.hash).length===14?location.hash:RMSYNC.saved());
+/* 학습 화면은 무거워서 조금 뒤에 미리 불러 둠 */
+setTimeout(ensureStudy,2500);
+setTimeout(()=>ensurePack('ticket'),3500);
+setTimeout(()=>ensurePack('factory'),4200);
+}
+</script>
+</body>
+</html>
