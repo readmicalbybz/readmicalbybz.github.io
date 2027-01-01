@@ -30,6 +30,7 @@ window.RMFB=Object.assign({key:'AIzaSyB30omnRQ5QjzJGKnwmfJ-_QtLL4iyKwsE',project
   const x=r.day,y=b.day;if(y&&(!x||y.d>x.d))r.day=y;
   else if(y&&y.d===x.d&&x.ids.join()===y.ids.join()){      // 같은 날 두 기기에서 했으면 끝낸 카드를 더함
    const done=(z,id)=>z.log[id]&&!z.q.some(c=>c.id===id);x.q=x.q.filter(c=>!done(y,c.id));x.log=Object.assign({},y.log,x.log);x.pre=Object.assign({},y.pre,x.pre);x.pass=x.pass||y.pass?1:0;x.lockTo=x.pass?0:Math.max(x.lockTo,y.lockTo);x.fail=x.pass?0:Math.max(x.fail,y.fail);if(x.pass)x.test=null}
+  if(window.RMSENT&&(a.sn||b.sn))r.sn=RMSENT.merge(a.sn,b.sn);      // 예문 기록
   return r}})();
 /* 학생 앱 쪽: 폰에 먼저 저장하고, 인터넷이 되면 올림 */
 window.RMSYNC=(()=>{const C=window.RMFB,ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}},js=t=>{try{return JSON.parse(t)}catch(e){return null}};
@@ -50,7 +51,9 @@ window.RMSYNC=(()=>{const C=window.RMFB,ls={get(k){try{return localStorage.getIt
   async open(c){c=C.tidy(c);const l=js(ls.get('rm:rec:'+c)),t=js(ls.get('rm:t:'+c));code=c;base=null;ver='';dirty=!!ls.get('rm:dirty:'+c);st=l;
    try{take(await C.get(c))}catch(e){if(e.kind==='none'){code='';throw e}if(!t){code='';throw e}teach=t}
    st=Object.assign(C.merge(l,base)||{},teach);ls.set('rm:code',c);keep();return st},
-  save(s){st=s;dirty=true;keep();later()},
+  save(s){st=Object.assign({},s,{sn:st&&st.sn});dirty=true;keep();later()},      // 단어 기록이 바뀜
+  saveSn(sn){st=Object.assign({},st,{sn:JSON.parse(JSON.stringify(sn)),up:Date.now()});dirty=true;keep();later()},      // 예문 기록이 바뀜
+
   flush(){push(true)},
   async refresh(){if(!code||busy)return;try{const d=await C.get(code);if(d.ver===ver)return;take(d);S.onteach&&S.onteach(teach)}catch(e){if(e.kind==='none'&&S.ongone)S.ongone()}},
   forget(){ls.del('rm:code');code=''},onteach:null,ongone:null};
